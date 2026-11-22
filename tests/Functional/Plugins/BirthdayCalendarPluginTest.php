@@ -9,7 +9,6 @@ use App\Entity\CalendarObject;
 use App\Plugins\BirthdayCalendarPlugin;
 use App\Services\BirthdayService;
 use Doctrine\ORM\EntityManagerInterface;
-use Sabre\CalDAV\Backend\PDO as CalendarBackend;
 use Sabre\CardDAV;
 use Sabre\DAV;
 use Sabre\DAVACL\PrincipalBackend\PDO as PrincipalBackend;
@@ -45,10 +44,7 @@ class BirthdayCalendarPluginTest extends KernelTestCase
         ]);
         $this->server->setBaseUri('/dav/');
         $this->server->addPlugin(new CardDAV\Plugin());
-        $this->server->addPlugin(new BirthdayCalendarPlugin(
-            $container->get(BirthdayService::class),
-            new CalendarBackend($pdo)
-        ));
+        $this->server->addPlugin(new BirthdayCalendarPlugin($container->get(BirthdayService::class)));
     }
 
     private function addressBook(): AddressBook
