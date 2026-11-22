@@ -32,20 +32,11 @@ use Sabre\VObject\Reader;
 
 class BirthdayService
 {
-    /**
-     * @var CalendarBackend
-     */
-    private $calendarBackend;
-
     public function __construct(
         private ManagerRegistry $doctrine,
+        private CalendarBackend $calendarBackend,
         private string $birthdayReminderOffset,
     ) {
-    }
-
-    public function setBackend(CalendarBackend $calendarBackend)
-    {
-        $this->calendarBackend = $calendarBackend;
     }
 
     public function onCardChanged(int $addressBookId, string $cardUri, string $cardData): void

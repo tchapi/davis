@@ -330,7 +330,7 @@ class DAVController extends AbstractController
         }
 
         if ($this->cardDAVEnabled && null !== $calendarBackend) {
-            $this->server->addPlugin(new BirthdayCalendarPlugin($this->birthdayService, $calendarBackend));
+            $this->server->addPlugin(new BirthdayCalendarPlugin($this->birthdayService));
         }
 
         // WebDAV plugins

@@ -2,9 +2,13 @@
 
 namespace App\Tests\Functional;
 
+use App\Constants;
+use App\Entity\AddressBook;
 use App\Entity\CalendarInstance;
 use App\Entity\CalendarObject;
+use App\Entity\Card;
 use App\Entity\Principal;
+use App\Services\BirthdayService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -281,5 +285,55 @@ class DavTest extends WebTestCase
         $this->assertStringNotContainsString('sabredav-version', $client->getInternalResponse()->getContent());
         $this->assertFalse($client->getResponse()->headers->has('X-Sabre-Version'));
         $this->assertFalse(\Sabre\DAV\Server::$exposeVersion, 'The DAV server must be built with version exposure off');
+    }
+
+    /**
+     * The birthday plugin of the DAV server writes through the backend the birthday service gets
+     * from the container: deleting a card over CardDAV removes its birthday event.
+     */
+    public function testDeletingACardOverCardDavRemovesItsBirthdayEvent(): void
+    {
+        $client = static::createClient();
+
+        /** @var EntityManagerInterface $em */
+        $em = static::getContainer()->get('doctrine.orm.entity_manager');
+        $book = $em->getRepository(AddressBook::class)->findOneBy([
+            'principalUri' => Principal::PREFIX.'test_user',
+            'uri' => 'default',
+        ]);
+        $this->assertNotNull($book, 'Fixture address book for test_user is missing');
+        $book->setIncludedInBirthdayCalendar(true);
+
+        $cardData = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Birthday Contact\r\nUID:birthday-1\r\nBDAY:19900615\r\nEND:VCARD\r\n";
+        $em->persist((new Card())
+            ->setAddressBook($book)
+            ->setUri('birthday-contact.vcf')
+            ->setCarddata($cardData)
+            ->setLastmodified(time())
+            ->setSize(strlen($cardData))
+            ->setEtag(md5($cardData)));
+        $em->flush();
+
+        static::getContainer()->get(BirthdayService::class)->syncUser('test_user');
+        $this->assertSame(1, $this->countBirthdayEvents(), 'The sync must create the birthday event');
+
+        static::requestDav($client, 'DELETE', '/dav/addressbooks/test_user/default/birthday-contact.vcf', 'test_user:password');
+
+        $this->assertResponseStatusCodeSame(204);
+        $this->assertSame(0, $this->countBirthdayEvents());
+    }
+
+    private function countBirthdayEvents(): int
+    {
+        /** @var EntityManagerInterface $em */
+        $em = static::getContainer()->get('doctrine.orm.entity_manager');
+        $em->clear();
+        $instance = $em->getRepository(CalendarInstance::class)->findOneBy([
+            'principalUri' => Principal::PREFIX.'test_user',
+            'uri' => Constants::BIRTHDAY_CALENDAR_URI,
+        ]);
+        $this->assertNotNull($instance, 'Birthday calendar instance not found');
+
+        return count($em->getRepository(CalendarObject::class)->findBy(['calendar' => $instance->getCalendar()]));
     }
 }
