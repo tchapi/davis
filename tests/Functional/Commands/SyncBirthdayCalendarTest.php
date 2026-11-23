@@ -11,9 +11,7 @@ use App\Entity\CalendarObject;
 use App\Entity\Card;
 use App\Entity\Principal;
 use App\Entity\User;
-use App\Services\BirthdayService;
 use Doctrine\ORM\EntityManagerInterface;
-use Sabre\CalDAV\Backend\PDO as CalendarBackend;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -28,11 +26,6 @@ class SyncBirthdayCalendarTest extends KernelTestCase
         $kernel = self::bootKernel();
 
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-
-        $birthdayService = static::getContainer()->get(BirthdayService::class);
-        /** @var \PDO $pdo */
-        $pdo = $this->em->getConnection()->getNativeConnection();
-        $birthdayService->setBackend(new CalendarBackend($pdo));
 
         $application = new Application($kernel);
         $command = $application->find('dav:sync-birthday-calendar');

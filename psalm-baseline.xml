@@ -22,7 +22,6 @@
     </PossiblyNullArgument>
     <UndefinedInterfaceMethod>
       <code><![CDATA[findOneByUsername]]></code>
-      <code><![CDATA[getConnection]]></code>
     </UndefinedInterfaceMethod>
   </file>
   <file src="src/Controller/Admin/AddressBookController.php">

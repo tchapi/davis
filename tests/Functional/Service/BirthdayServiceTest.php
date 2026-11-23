@@ -11,7 +11,6 @@ use App\Entity\CalendarObject;
 use App\Entity\Principal;
 use App\Services\BirthdayService;
 use Doctrine\ORM\EntityManagerInterface;
-use Sabre\CalDAV\Backend\PDO as CalendarBackend;
 use Sabre\VObject\Component\VCalendar;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -26,10 +25,6 @@ class BirthdayServiceTest extends KernelTestCase
 
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->service = static::getContainer()->get(BirthdayService::class);
-
-        /** @var \PDO $pdo */
-        $pdo = $this->em->getConnection()->getNativeConnection();
-        $this->service->setBackend(new CalendarBackend($pdo));
 
         $this->em->getConnection()->beginTransaction();
     }
