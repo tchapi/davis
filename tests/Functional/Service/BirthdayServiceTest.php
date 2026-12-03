@@ -6,6 +6,8 @@ namespace App\Tests\Services;
 
 use App\Constants;
 use App\Entity\AddressBook;
+use App\Entity\Calendar;
+use App\Entity\CalendarChange;
 use App\Entity\CalendarInstance;
 use App\Entity\CalendarObject;
 use App\Entity\Principal;
@@ -353,15 +355,37 @@ class BirthdayServiceTest extends KernelTestCase
 
     public function testSyncPrincipalDeletesBirthdayCalendarIfNoAddressBooksIncluded(): void
     {
-        $this->service->ensureBirthdayCalendarExists('principals/testuser');
-        $this->createAddressBook(includedInBirthdayCalendar: false);
+        // The calendar must not be empty: its objects and changes reference it, and used to make
+        // the deletion fail on their foreign keys (#331)
+        $addressBook = $this->createAddressBook();
+        $this->service->onCardChanged(
+            $addressBook->getId(),
+            'john.vcf',
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:John Doe\r\nUID:1234\r\nBDAY:19900615\r\nEND:VCARD\r\n"
+        );
+
+        $calendar = $this->em->getRepository(CalendarInstance::class)->findOneBy([
+            'principalUri' => 'principals/testuser',
+            'uri' => Constants::BIRTHDAY_CALENDAR_URI,
+        ])->getCalendar();
+        $calendarId = $calendar->getId();
+        $this->assertCount(1, $this->em->getRepository(CalendarObject::class)->findBy(['calendar' => $calendar]));
+        $this->assertCount(1, $this->em->getRepository(CalendarChange::class)->findBy(['calendar' => $calendar]));
+
+        $addressBook->setIncludedInBirthdayCalendar(false);
+        $this->em->flush();
 
         $this->service->syncPrincipal('principals/testuser');
+
+        $this->em->clear();
 
         $instance = $this->em->getRepository(CalendarInstance::class)->findOneBy([
             'principalUri' => 'principals/testuser',
             'uri' => Constants::BIRTHDAY_CALENDAR_URI,
         ]);
         $this->assertNull($instance);
+        $this->assertNull($this->em->getRepository(Calendar::class)->find($calendarId));
+        $this->assertCount(0, $this->em->getRepository(CalendarObject::class)->findBy(['calendar' => $calendarId]));
+        $this->assertCount(0, $this->em->getRepository(CalendarChange::class)->findBy(['calendar' => $calendarId]));
     }
 }

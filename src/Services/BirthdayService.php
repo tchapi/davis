@@ -14,6 +14,7 @@ namespace App\Services;
 use App\Constants;
 use App\Entity\AddressBook;
 use App\Entity\Calendar;
+use App\Entity\CalendarChange;
 use App\Entity\CalendarInstance;
 use App\Entity\CalendarObject;
 use App\Entity\Card;
@@ -136,9 +137,18 @@ class BirthdayService
         }
 
         $em = $this->doctrine->getManager();
+        $calendar = $instance->getCalendar();
 
-        $em->remove($instance);
-        $em->remove($instance->getCalendar());
+        // Everything that references the calendar has to go first, or its foreign keys reject
+        // the delete. These are queried rather than read from the calendar's collections, as the
+        // objects and changes are written by the Sabre backend, behind Doctrine's back.
+        foreach ([CalendarObject::class, CalendarChange::class, CalendarInstance::class] as $class) {
+            foreach ($this->doctrine->getRepository($class)->findBy(['calendar' => $calendar]) as $entity) {
+                $em->remove($entity);
+            }
+        }
+
+        $em->remove($calendar);
         $em->flush();
     }
 
