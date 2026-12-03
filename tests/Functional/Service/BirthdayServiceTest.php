@@ -13,6 +13,7 @@ use App\Entity\CalendarObject;
 use App\Entity\Principal;
 use App\Services\BirthdayService;
 use Doctrine\ORM\EntityManagerInterface;
+use Sabre\DAV\Sharing\Plugin as SharingPlugin;
 use Sabre\VObject\Component\VCalendar;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -382,5 +383,31 @@ class BirthdayServiceTest extends KernelTestCase
         $this->assertNull($this->em->getRepository(Calendar::class)->find($calendarId));
         $this->assertCount(0, $this->em->getRepository(CalendarObject::class)->findBy(['calendar' => $calendarId]));
         $this->assertCount(0, $this->em->getRepository(CalendarChange::class)->findBy(['calendar' => $calendarId]));
+    }
+
+    public function testSyncPrincipalDeletesTheSharedInstancesOfTheBirthdayCalendar(): void
+    {
+        $this->createAddressBook(includedInBirthdayCalendar: false);
+        $calendar = $this->service->ensureBirthdayCalendarExists('principals/testuser')->getCalendar();
+        $this->assertNotNull($calendar);
+        $calendarId = $calendar->getId();
+
+        // The same calendar, shared with someone else: it references the calendar too
+        $shared = (new CalendarInstance())
+            ->setPrincipalUri('principals/otheruser')
+            ->setUri('shared-birthdays')
+            ->setDisplayName('Shared birthdays')
+            ->setAccess(SharingPlugin::ACCESS_READ)
+            ->setShareInviteStatus(SharingPlugin::INVITE_ACCEPTED)
+            ->setCalendar($calendar);
+        $this->em->persist($shared);
+        $this->em->flush();
+
+        $this->service->syncPrincipal('principals/testuser');
+
+        $this->em->clear();
+
+        $this->assertNull($this->em->getRepository(Calendar::class)->find($calendarId));
+        $this->assertCount(0, $this->em->getRepository(CalendarInstance::class)->findBy(['calendar' => $calendarId]));
     }
 }

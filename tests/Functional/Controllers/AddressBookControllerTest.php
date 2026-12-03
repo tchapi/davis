@@ -346,6 +346,49 @@ class AddressBookControllerTest extends WebTestCase
         $this->assertBirthdayEventExists();
     }
 
+    /**
+     * Issue #331: turning the flag off deletes the birthday calendar, which gave a 500 once the
+     * calendar had events, as its objects and changes still referenced it.
+     */
+    public function testExcludingTheLastAddressBookDeletesTheBirthdayCalendarAndItsEvents(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(new AdminUser('admin', 'test'));
+
+        $userId = $this->getUserId($client, 'test_user');
+        $em = static::getContainer()->get('doctrine.orm.entity_manager');
+        $book = $em->getRepository(AddressBook::class)->findOneBy([
+            'principalUri' => Principal::PREFIX.'test_user',
+            'uri' => 'default',
+        ]);
+        $this->addBirthdayCard($book);
+
+        foreach ([true, false] as $included) {
+            $crawler = $client->request('GET', '/addressbooks/'.$userId.'/edit/'.$book->getId());
+            $form = $crawler->selectButton('address_book_save')->form();
+
+            $client->submit($form, [
+                'address_book[uri]' => 'default',
+                'address_book[displayName]' => 'Default',
+                'address_book[includedInBirthdayCalendar]' => $included ? 1 : 0,
+            ]);
+            $this->assertResponseRedirects('/addressbooks/'.$userId);
+
+            if ($included) {
+                $this->assertBirthdayEventExists();
+            }
+        }
+
+        $em = static::getContainer()->get('doctrine.orm.entity_manager');
+        $this->assertNull($em->getRepository(CalendarInstance::class)->findOneBy([
+            'principalUri' => Principal::PREFIX.'test_user',
+            'uri' => Constants::BIRTHDAY_CALENDAR_URI,
+        ]), 'The birthday calendar should be gone');
+        $this->assertNull($em->getRepository(CalendarObject::class)->findOneBy([
+            'uri' => 'default-birthday-contact.vcf.ics',
+        ]), 'The birthday event should be gone');
+    }
+
     public function testAddressBookDelete(): void
     {
         $user = new AdminUser('admin', 'test');
