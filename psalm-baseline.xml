@@ -22,7 +22,6 @@
     </PossiblyNullArgument>
     <UndefinedInterfaceMethod>
       <code><![CDATA[findOneByUsername]]></code>
-      <code><![CDATA[getConnection]]></code>
     </UndefinedInterfaceMethod>
   </file>
   <file src="src/Controller/Admin/AddressBookController.php">
@@ -184,8 +183,8 @@
   </file>
   <file src="src/Services/BirthdayService.php">
     <PossiblyNullArgument>
+      <code><![CDATA[$calendar]]></code>
       <code><![CDATA[$existing->getCalendarData()]]></code>
-      <code><![CDATA[$instance->getCalendar()]]></code>
     </PossiblyNullArgument>
     <PossiblyNullReference>
       <code><![CDATA[getId]]></code>
@@ -237,10 +236,13 @@
       <code><![CDATA[$addressBook->getId()]]></code>
       <code><![CDATA[$addressBook->getId()]]></code>
       <code><![CDATA[$addressBook->getId()]]></code>
+      <code><![CDATA[$addressBook->getId()]]></code>
       <code><![CDATA[$object->getCalendarData()]]></code>
       <code><![CDATA[$object->getCalendarData()]]></code>
     </PossiblyNullArgument>
     <PossiblyNullReference>
+      <code><![CDATA[getCalendar]]></code>
+      <code><![CDATA[getId]]></code>
       <code><![CDATA[getSynctoken]]></code>
       <code><![CDATA[getSynctoken]]></code>
     </PossiblyNullReference>
