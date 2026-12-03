@@ -116,17 +116,7 @@ services:
             - { name: monolog.processor }
 
     App\Services\BirthdayService:
-        # Building the CalDAV backend opens the database connection, so the service is only
-        # built when one of its methods is called, not whenever something depends on it
-        lazy: true
         arguments:
-            # The same sabre/dav backend the DAV server writes calendar objects with
-            $calendarBackend: !service
-                class: Sabre\CalDAV\Backend\PDO
-                arguments:
-                    - !service
-                        class: PDO
-                        factory: ['@doctrine.dbal.default_connection', 'getNativeConnection']
             $birthdayReminderOffset: "%birthday_reminder_offset%"
 
     App\Security\ApiKeyAuthenticator:
