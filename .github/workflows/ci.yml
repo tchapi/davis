@@ -164,14 +164,14 @@ jobs:
 
       - name: Install MySQL / GD / ZIP / LDAP PHP extensions
         run: |
-          apk add $PHPIZE_DEPS icu-libs icu-dev libpng-dev libzip-dev openldap-dev
+          apk add $PHPIZE_DEPS icu-libs icu-dev libpng-dev libzip-dev openldap-dev oniguruma-dev
           docker-php-ext-configure intl
           docker-php-ext-configure gd
           docker-php-ext-configure zip
           # ext-ldap is optional for Davis (only AUTH_METHOD=LDAP needs it) but the LDAP tests
           # skip themselves without it, and we would rather run them
           apk add postgresql-dev sqlite-dev
-          docker-php-ext-install pdo pdo_mysql pdo_pgsql pdo_sqlite intl gd zip ldap
+          docker-php-ext-install pdo pdo_mysql pdo_pgsql pdo_sqlite intl gd zip ldap mbstring
 
       - name: Install Composer
         run: wget -qO - https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer --quiet
@@ -250,11 +250,11 @@ jobs:
 
       - name: Install database extensions
         run: |
-          apk add $PHPIZE_DEPS icu-libs icu-dev libpng-dev libzip-dev postgresql-dev sqlite-dev
+          apk add $PHPIZE_DEPS icu-libs icu-dev libpng-dev libzip-dev postgresql-dev sqlite-dev oniguruma-dev
           docker-php-ext-configure intl
           docker-php-ext-configure gd
           docker-php-ext-configure zip
-          docker-php-ext-install pdo pdo_mysql pdo_pgsql pdo_sqlite intl gd zip
+          docker-php-ext-install pdo pdo_mysql pdo_pgsql pdo_sqlite intl gd zip mbstring
 
       - name: Install Composer
         run: wget -qO - https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer --quiet
@@ -347,11 +347,11 @@ jobs:
 
       - name: Install extensions and curl
         run: |
-          apk add $PHPIZE_DEPS icu-libs icu-dev libpng-dev libzip-dev curl
+          apk add $PHPIZE_DEPS icu-libs icu-dev libpng-dev libzip-dev oniguruma-dev curl
           docker-php-ext-configure intl
           docker-php-ext-configure gd
           docker-php-ext-configure zip
-          docker-php-ext-install pdo pdo_mysql intl gd zip
+          docker-php-ext-install pdo pdo_mysql intl gd zip mbstring
 
       - name: Install Composer
         run: wget -qO - https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer --quiet
