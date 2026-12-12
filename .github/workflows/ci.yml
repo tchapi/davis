@@ -156,6 +156,12 @@ jobs:
           - mysql
           - postgresql
           - sqlite
+        include:
+          # One leg runs without ext-ldap, so that the tests of what Davis does when the extension
+          # is missing (they skip themselves wherever it is loaded) run somewhere too.
+          - php: '8.2'
+            database: sqlite
+            without-ldap: true
       fail-fast: false
 
     steps:
@@ -168,10 +174,13 @@ jobs:
           docker-php-ext-configure intl
           docker-php-ext-configure gd
           docker-php-ext-configure zip
-          # ext-ldap is optional for Davis (only AUTH_METHOD=LDAP needs it) but the LDAP tests
-          # skip themselves without it, and we would rather run them
           apk add postgresql-dev sqlite-dev
-          docker-php-ext-install pdo pdo_mysql pdo_pgsql pdo_sqlite intl gd zip ldap mbstring
+          docker-php-ext-install pdo pdo_mysql pdo_pgsql pdo_sqlite intl gd zip mbstring
+          # ext-ldap is optional for Davis (only AUTH_METHOD=LDAP needs it) but the LDAP tests
+          # skip themselves without it, and we would rather run them: every leg but one has it
+          if [ "${{ matrix.without-ldap }}" != "true" ]; then
+            docker-php-ext-install ldap
+          fi
 
       - name: Install Composer
         run: wget -qO - https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer --quiet
