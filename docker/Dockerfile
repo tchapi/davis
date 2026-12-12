@@ -86,6 +86,12 @@ LABEL org.opencontainers.image.description="A simple, fully translatable admin i
 COPY --from=extension-builder /usr/local/etc/php/conf.d     /usr/local/etc/php/conf.d/
 COPY --from=extension-builder /usr/local/lib/php/extensions /usr/local/lib/php/extensions/
 
+# The base image ships without a php.ini, so PHP would run on its built-in (development-like) defaults:
+# errors displayed to clients, and stack traces logged with their arguments, credentials included.
+# Use the production configuration the base image provides, then our own overrides on top.
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+COPY ./docker/configurations/php-security.ini /usr/local/etc/php/conf.d/zz-security.ini
+
 # This is for Hadolint
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 

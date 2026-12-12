@@ -840,6 +840,12 @@ Depending on how you run Davis, logs are either:
 > docker exec -it davis tail /var/www/davis/var/log/prod.log
 > ```
 
+> [!IMPORTANT]
+>
+> Run PHP with a production configuration (`php.ini-production` is a good base), and in particular with `zend.exception_ignore_args = On` and `display_errors = Off`. Without it, PHP records the arguments of every function in stack traces, and these include the credentials of the request being served.
+>
+> The Docker images are configured this way, and Davis also turns `zend.exception_ignore_args` on by itself in production.
+
 ### I have a "Bad timezone configuration env var" error
 
 The **Server timezone** check on the [diagnostics page](#start-with-the-diagnostics-page) flags it.
