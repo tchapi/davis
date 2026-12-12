@@ -54,6 +54,15 @@
                 <referencedProperty name="Sabre\VObject\Component\VCalendar::$PRODID" />
             </errorLevel>
         </UndefinedMagicPropertyAssignment>
+        <!-- False positive: the login redirects to the target path that Symfony's firewall stored in the
+             session ("_security.<firewall>.target_path", the URL of this application that was refused
+             before the login). Psalm tracks session attributes by key prefix, so it confuses it with
+             "_security.last_username", which the same class fills from the login form. -->
+        <TaintedRedirect>
+            <errorLevel type="suppress">
+                <file name="src/Security/LoginFormAuthenticator.php" />
+            </errorLevel>
+        </TaintedRedirect>
     </issueHandlers>
 
     <taintAnalysis>
