@@ -219,6 +219,60 @@ class WebDavTest extends WebTestCase
     }
 
     /**
+     * CVE-2026-142209: `%2e%2e` survives sabre's URI normalisation and reaches the nodes as `..`.
+     * Sabre\DAV\FS\Directory follows it; the FSExt based classes we mount refuse it. This fails
+     * if the public directory is ever mounted with a class that doesn't.
+     *
+     * test_user is an admin, so the ACL is not what stops these requests.
+     */
+    public function testEncodedDotSegmentsCannotEscapeThePublicDirectory(): void
+    {
+        mkdir($this->baseDir.'/outside');
+        // Not a literal: the debug error page quotes the source of this file
+        $canary = bin2hex(random_bytes(8));
+        file_put_contents($this->baseDir.'/outside/canary.txt', $canary);
+        file_put_contents($this->baseDir.'/public/inside.txt', 'inside the root');
+
+        $client = static::createClient();
+
+        foreach (['%2e%2e', '%2E%2E', '.%2e', '%2e.', '..'] as $dots) {
+            static::requestDav($client, 'GET', '/dav/public/'.$dots.'/outside/canary.txt', 'test_user:password');
+            $this->assertContains($client->getResponse()->getStatusCode(), [403, 404], $dots);
+            $this->assertStringNotContainsString($canary, (string) $client->getInternalResponse()->getContent(), $dots);
+
+            static::requestDav($client, 'PUT', '/dav/public/'.$dots.'/outside/put.txt', 'test_user:password');
+            $this->assertFileDoesNotExist($this->baseDir.'/outside/put.txt', $dots);
+
+            static::requestDav($client, 'MKCOL', '/dav/public/'.$dots.'/outside/folder', 'test_user:password');
+            $this->assertDirectoryDoesNotExist($this->baseDir.'/outside/folder', $dots);
+
+            static::requestDav($client, 'DELETE', '/dav/public/'.$dots.'/outside/canary.txt', 'test_user:password');
+            $this->assertFileExists($this->baseDir.'/outside/canary.txt', $dots);
+        }
+
+        // The request URI is clean here, so nothing in front of sabre can be what refuses it
+        try {
+            foreach (['COPY', 'MOVE'] as $method) {
+                $_SERVER['HTTP_DESTINATION'] = '/dav/public/%2e%2e/outside/'.strtolower($method).'.txt';
+                static::requestDav($client, $method, '/dav/public/inside.txt', 'test_user:password');
+
+                $this->assertResponseStatusCodeSame(403, $method);
+                $this->assertFileDoesNotExist($this->baseDir.'/outside/'.strtolower($method).'.txt');
+                $this->assertFileExists($this->baseDir.'/public/inside.txt');
+            }
+
+            // Same request with a destination inside the root, so that the 403 above is not
+            // just COPY being refused altogether
+            $_SERVER['HTTP_DESTINATION'] = '/dav/public/copy.txt';
+            static::requestDav($client, 'COPY', '/dav/public/inside.txt', 'test_user:password');
+            $this->assertResponseStatusCodeSame(201);
+            $this->assertFileExists($this->baseDir.'/public/copy.txt');
+        } finally {
+            unset($_SERVER['HTTP_DESTINATION']);
+        }
+    }
+
+    /**
      * Temporary files follow the ACL of their directory, like real files.
      */
     public function testTemporaryFilesFollowThePublicDirectoryAcl(): void
