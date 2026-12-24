@@ -101,11 +101,9 @@ RUN APP_ENV=prod COMPOSER_ALLOW_SUPERUSER=1 composer install --no-ansi --no-dev 
     && php ./vendor/symfony/intl/Resources/bin/compress
 
 # Caddy: web server
-RUN mkdir -p /var/log/caddy
 COPY ./docker/configurations/Caddyfile /etc/caddy/Caddyfile
 
 # Supervisor: Process manager
-RUN mkdir -p /var/log/supervisor && mkdir -p /var/log/php-fpm
 COPY ./docker/configurations/supervisord.conf /etc/supervisord.conf
 
 # We want to use sockets inside the container between Caddy and PHP-fpm

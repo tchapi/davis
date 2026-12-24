@@ -6,10 +6,17 @@ monolog:
             handler: nested
             excluded_http_codes: [404, 405]
             buffer_size: 50 # How many messages should be saved? Prevent memory leaks
+            channels: ["!auth"]
         nested:
             type: stream
             path: "%env(resolve:LOG_FILE_PATH)%"
             level: debug
+        # Failed logins are written every time, where the main handler only writes when there is an error
+        auth:
+            type: stream
+            path: "%env(resolve:LOG_FILE_PATH)%"
+            level: warning
+            channels: ["auth"]
         console:
             type: console
             process_psr_3_messages: false

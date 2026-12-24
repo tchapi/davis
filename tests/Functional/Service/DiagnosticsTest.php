@@ -113,6 +113,13 @@ class DiagnosticsTest extends KernelTestCase
         $this->assertSame(Diagnostics::DANGER, $this->severityOf($diagnostics, 'diagnostics.log_file'));
     }
 
+    public function testLoggingToAStreamIsNotReported(): void
+    {
+        $diagnostics = $this->diagnosticsWith(['logFilePath' => 'php://stderr']);
+
+        $this->assertSame(Diagnostics::OK, $this->severityOf($diagnostics, 'diagnostics.log_file'));
+    }
+
     public function testRunningOutsideProductionIsReported(): void
     {
         $this->assertSame(

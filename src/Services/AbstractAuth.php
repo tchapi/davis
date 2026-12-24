@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Entity\AppKey;
 use App\Repository\AppKeyRepository;
+use Psr\Log\LoggerInterface;
 use Sabre\DAV\Auth\Backend\AbstractBasic;
 use Sabre\HTTP\RequestInterface;
 use Sabre\HTTP\ResponseInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Common base for the HTTP Basic authentication backends (internal, IMAP, LDAP).
@@ -34,6 +36,16 @@ abstract class AbstractAuth extends AbstractBasic
     private ?string $canonicalUsername = null;
 
     private ?AppKeyRepository $appKeys = null;
+
+    private ?LoggerInterface $failedLoginLogger = null;
+
+    private ?RequestStack $requestStack = null;
+
+    public function setFailedLoginLogger(LoggerInterface $logger, RequestStack $requestStack): void
+    {
+        $this->failedLoginLogger = $logger;
+        $this->requestStack = $requestStack;
+    }
 
     public function setAppKeyRepository(?AppKeyRepository $appKeys, bool $enabled = true): void
     {
@@ -120,11 +132,43 @@ abstract class AbstractAuth extends AbstractBasic
     {
         $result = parent::check($request, $response);
 
+        if (false === $result[0]) {
+            $this->logFailedLogin($request, $response);
+        }
+
         if (true === $result[0] && null !== $this->canonicalUsername) {
             return [true, $this->principalPrefix.$this->canonicalUsername];
         }
 
         return $result;
+    }
+
+    /**
+     * One line per refused username and password, so that a tool like fail2ban can ban the address.
+     * A request without credentials is not logged: that is how every client starts.
+     *
+     * The address comes first and the username last, because the username is whatever the client
+     * sent: it must not be able to make the line look like it came from another address.
+     */
+    private function logFailedLogin(RequestInterface $request, ResponseInterface $response): void
+    {
+        if (null === $this->failedLoginLogger) {
+            return;
+        }
+
+        $credentials = (new \Sabre\HTTP\Auth\Basic($this->realm, $request, $response))->getCredentials();
+        if (null === $credentials) {
+            return;
+        }
+
+        // Symfony's request knows about the trusted proxies, sabre's does not
+        $ip = $this->requestStack?->getMainRequest()?->getClientIp() ?? $request->getRawServerValue('REMOTE_ADDR') ?? 'unknown';
+
+        try {
+            $this->failedLoginLogger->warning(sprintf('Failed DAV login from %s for "%s"', $ip, substr($credentials[0], 0, 100)));
+        } catch (\Throwable) {
+            // A log that cannot be written must not turn the 401 into a 500
+        }
     }
 
     private static function breaksPrincipalUri(string $username): bool

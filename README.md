@@ -317,6 +317,16 @@ You can use an absolute file path here, and you can use Symfony's `%kernel.logs_
 LOG_FILE_PATH="%kernel.logs_dir%/%kernel.environment%.log"
 ```
 
+With Docker, you can set it to `php://stderr` to get the application log in the output of the container (`docker logs davis`) instead of a file inside it:
+
+```shell
+LOG_FILE_PATH="php://stderr"
+```
+
+> [!NOTE]
+>
+> Use `php://stderr` and not `/dev/stdout` or `/dev/stderr`: PHP-FPM's workers do not run as root and cannot open these.
+
 **i. The timezone you want for the app**
 
 This must comply with the [official list](https://www.php.net/manual/en/timezones.php)
@@ -865,6 +875,30 @@ Depending on how you run Davis, logs are either:
 > ```
 > docker exec -it davis tail /var/www/davis/var/log/prod.log
 > ```
+
+With the standalone Docker image, Caddy and PHP-FPM (one line per request) log to the output of the container: use `docker logs davis`, and Docker's [logging options](https://docs.docker.com/engine/logging/configure/) to limit their size. The application log is still `./var/log/prod.log`, unless you set `LOG_FILE_PATH` to `php://stderr`.
+
+#### Failed logins
+
+Every username and password refused by the DAV server is logged, error or not, with the address of the client:
+
+```
+[2026-12-24T10:37:11.157967+00:00] auth.WARNING: Failed DAV login from 203.0.113.7 for "jane" [] []
+```
+
+A request without credentials is not logged, as that is how every client starts. Behind a reverse proxy, the address is the client's as long as the proxy is trusted (see `SYMFONY_TRUSTED_PROXIES`).
+
+> [!WARNING]
+>
+> With `SYMFONY_TRUSTED_PROXIES=REMOTE_ADDR` (the default of the Docker setup), the address is read from the `X-Forwarded-For` header of whoever connects. Only rely on it if Davis can be reached through your reverse proxy alone, and if that proxy sets the header itself. Otherwise a client can put any address in the log.
+
+This is enough for [fail2ban](https://github.com/fail2ban/fail2ban) to ban addresses, with a filter such as:
+
+```ini
+[Definition]
+failregex = ^\[[^\]]+\] auth\.WARNING: Failed DAV login from <HOST> for "
+datepattern = ^\[%%Y-%%m-%%dT%%H:%%M:%%S
+```
 
 > [!IMPORTANT]
 >

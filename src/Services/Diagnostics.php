@@ -179,6 +179,11 @@ final class Diagnostics
      */
     private function logFile(): array
     {
+        // php://stderr and the like: there is no directory to check
+        if (str_contains($this->logFilePath, '://')) {
+            return $this->check(self::OK, 'diagnostics.log_file', $this->logFilePath);
+        }
+
         $directory = \dirname($this->logFilePath);
 
         if (!is_dir($directory) || !is_writable($directory)) {
