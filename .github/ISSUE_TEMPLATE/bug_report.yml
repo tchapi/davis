@@ -10,6 +10,28 @@ body:
         - Check your web server / reverse proxy logs
         - Read the [Troubleshooting section of the README](https://github.com/tchapi/davis/blob/main/README.md#troubleshooting)
 
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        **Mandatory.** Paste the full output of the diagnostics command. Issues without it will be closed.
+
+        - Docker: `docker exec davis sh -c "APP_ENV=prod bin/console davis:diagnostics"`
+        - Without Docker, from the Davis folder: `bin/console davis:diagnostics`
+
+        It prints no password or secret, but have a look at the hostnames and addresses before posting.
+        If the command does not exist, your version is too old: update first if you can, as your bug may already be fixed. If you really cannot, say so here and fill in the fields below with extra care.
+      render: text
+      placeholder: |
+        Davis diagnostics
+
+        Runtime
+          [OK]      Environment: prod
+          ...
+    validations:
+      required: true
+
   - type: input
     id: davis_version
     attributes:
@@ -32,26 +54,6 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: php_version
-    attributes:
-      label: PHP version (bare metal only)
-      description: Output of `php --version`. Skip if using Docker.
-      placeholder: "e.g. 8.2.18"
-
-  - type: dropdown
-    id: database
-    attributes:
-      label: Database
-      options:
-        - MySQL
-        - MariaDB
-        - PostgreSQL
-        - SQLite
-        - Other
-    validations:
-      required: true
-
   - type: dropdown
     id: reverse_proxy
     attributes:
@@ -63,17 +65,6 @@ body:
         - Caddy
         - Traefik
         - Other
-    validations:
-      required: true
-
-  - type: dropdown
-    id: auth_method
-    attributes:
-      label: Authentication method
-      options:
-        - Internal (ADMIN_LOGIN / ADMIN_PASSWORD)
-        - IMAP
-        - LDAP
     validations:
       required: true
 

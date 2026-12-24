@@ -839,6 +839,16 @@ Everything on it is read-only and passive — no connection is opened, so it sta
 
 Credentials are never shown: the mail transport is displayed as scheme and host only. Use `bin/console davis:mail:test you@example.org` to actually exercise the mailer.
 
+The same checks are available from the command line, as plain text, which also works when the dashboard does not:
+
+    bin/console davis:diagnostics
+
+In Docker:
+
+    docker exec davis sh -c "APP_ENV=prod bin/console davis:diagnostics"
+
+**Paste its output in any bug report you open**, the issue template asks for it.
+
 ### Logs
 
 Depending on how you run Davis, logs are either:
