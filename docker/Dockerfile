@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 
 # Initial PHP image is available here:
-# https://github.com/docker-library/php/blob/master/8.5/alpine3.25/fpm/Dockerfile
+# https://github.com/docker-library/php/blob/master/8.6/alpine3.25/fpm/Dockerfile
 ARG fpm_user=82:82
 
 # Base image, used to build extensions and the final image ———————————————————————
-FROM php:8.5-fpm-alpine AS base-image
+FROM php:8.6-fpm-alpine AS base-image
 
 # Run update, and gets basic packages and packages for runtime
 RUN apk --no-progress --update add --no-cache \
@@ -95,7 +95,8 @@ COPY ./docker/configurations/php-security.ini /usr/local/etc/php/conf.d/zz-secur
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 
 # PHP-FPM healthcheck
-RUN set -xe && echo "pm.status_path = /status" >> /usr/local/etc/php-fpm.d/zz-docker.conf
+# In our own file, with its own [www] section: since 8.6 the base image's zz-docker.conf ends in [global]
+RUN set -xe && printf '[www]\npm.status_path = /status\n' > /usr/local/etc/php-fpm.d/zz-status.conf
 RUN curl https://raw.githubusercontent.com/renatomefi/php-fpm-healthcheck/v0.5.0/php-fpm-healthcheck \
     -o /usr/local/bin/php-fpm-healthcheck -s \
     && chmod +x /usr/local/bin/php-fpm-healthcheck
@@ -113,6 +114,12 @@ RUN APP_ENV=prod COMPOSER_ALLOW_SUPERUSER=1 composer install --no-ansi --no-dev 
 # composer install (and its cache warmup) ran as root: give the runtime directories back to the FPM user,
 # otherwise PHP-FPM can neither write its cache nor its logs (500 on every request, and no log to tell)
 RUN mkdir -p var/log var/cache && chown -R ${FPM_USER} var
+
+# Where the SQLite database lives in our compose file: a new named volume mounted there takes
+# this ownership (an existing volume or a bind mount keeps its own).
+# 1777 because a tmpfs mounted there takes the mode but is owned by root (it's what Docker
+# gives a tmpfs on a path that doesn't exist, which was the case before)
+RUN mkdir -p /data && chown ${FPM_USER} /data && chmod 1777 /data
 
 USER $FPM_USER
 
