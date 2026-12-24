@@ -1,10 +1,9 @@
-version: "3.7"
 name: "davis-docker"
 
 services:
 
   nginx:
-    image: nginx:1.25-alpine
+    image: nginx:1.30-alpine
     container_name: nginx
     command: "/bin/sh -c 'while :; do sleep 6h & wait $${!}; nginx -s reload; done & nginx -g \"daemon off;\"'"
     depends_on:
@@ -37,6 +36,8 @@ services:
     build:
       context: ../
       dockerfile: ./docker/Dockerfile
+      args:
+        fpm_user: 101:101
     image: davis:latest
     # If you want to use a prebuilt image from Github
     # image: ghcr.io/tchapi/davis:edge
@@ -44,7 +45,7 @@ services:
     env_file: .env
     environment:
       - DATABASE_DRIVER=postgresql
-      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgresql:5432/${DB_DATABASE}?serverVersion=15&charset=UTF-8
+      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgresql:5432/${DB_DATABASE}?serverVersion=16&charset=UTF-8
       - MAILER_DSN=smtp://${MAIL_USERNAME}:${MAIL_PASSWORD}@${MAIL_HOST}:${MAIL_PORT}
     depends_on:
       postgresql:
