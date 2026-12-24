@@ -13,6 +13,12 @@ services:
       - MYSQL_PASSWORD=${DB_PASSWORD}
     volumes:
       - database:/var/lib/mysql
+    healthcheck:
+      # Over TCP on purpose: during its init phase, the image runs a temporary socket-only server
+      test: ["CMD", "healthcheck.sh", "--connect"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   davis:
     build:
@@ -28,7 +34,8 @@ services:
       - DATABASE_URL=mysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}?serverVersion=mariadb-10.6.10&charset=utf8mb4
       - MAILER_DSN=smtp://${MAIL_USERNAME}:${MAIL_PASSWORD}@${MAIL_HOST}:${MAIL_PORT}
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     ports:
       - 9000:9000
 
