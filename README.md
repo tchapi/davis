@@ -124,7 +124,7 @@ Create your own `.env.local` file to change the necessary variables, if you plan
 
 ```shell
 DATABASE_DRIVER=mysql # or postgresql, or sqlite
-DATABASE_URL=mysql://db_user:db_pass@host:3306/db_name?serverVersion=10.9.3-MariaDB&charset=utf8mb4
+DATABASE_URL=mysql://db_user:db_pass@host:3306/db_name?serverVersion=12.3.4-MariaDB&charset=utf8mb4
 ```
 
 **b. The admin password for the backend**
@@ -614,7 +614,7 @@ dav.domain.tld {
     SetEnv APP_ENV prod
     SetEnv APP_SECRET <app-secret-id>
     SetEnv DATABASE_DRIVER "mysql"
-    SetEnv DATABASE_URL "mysql://db_user:db_pass@host:3306/db_name?serverVersion=10.9.3-MariaDB&charset=utf8mb4"
+    SetEnv DATABASE_URL "mysql://db_user:db_pass@host:3306/db_name?serverVersion=12.3.4-MariaDB&charset=utf8mb4"
     # ... etc
 </VirtualHost>
 ```
@@ -643,7 +643,7 @@ server {
         fastcgi_param APP_ENV prod;
         fastcgi_param APP_SECRET <app-secret-id>;
         fastcgi_param DATABASE_DRIVER "mysql";
-        fastcgi_param DATABASE_URL "mysql://db_user:db_pass@host:3306/db_name?serverVersion=10.9.3-MariaDB&charset=utf8mb4";
+        fastcgi_param DATABASE_URL "mysql://db_user:db_pass@host:3306/db_name?serverVersion=12.3.4-MariaDB&charset=utf8mb4";
         # ... etc ...
 
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
@@ -735,6 +735,8 @@ You can start the containers with :
 > [!NOTE]
 >
 > The default recipe above uses MariaDB.
+>
+> The examples now run MariaDB 12.3. If your `database` volume was created by an older MariaDB (the examples used 10.6 and 10.11 before), either keep your previous `image:` tag, or back up, stop the stack normally (`docker compose down`, MariaDB refuses to upgrade data that was not shut down cleanly) and add `MARIADB_AUTO_UPGRADE=1` to the `mysql` service's environment so its system tables are upgraded on start. There is no going back to the older version after that.
 
 > [!IMPORTANT]
 >
