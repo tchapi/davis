@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ "schema.outdated.title"|trans }} — Davis</title>
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+        <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+        <link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}" />
+        <style type="text/css">
+          .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 2rem 1rem;
+          }
+          .hero .alert {
+            width: 100%;
+            max-width: 720px;
+          }
+          .hero pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+          }
+        </style>
+        <script type="text/javascript" src="{{ asset('js/color.mode.toggler.js') }}"></script>
+    </head>
+    <body>
+      <div class="hero">
+        <img class="mb-2" src="{{ asset('images/logo.png') }}" width="60px" alt="">
+        <h3 class="mb-4">{{ "davis"|trans }}</h3>
+        <div class="alert alert-danger shadow-sm p-4" role="alert">
+          <h4 class="alert-heading">⚠ {{ "schema.outdated.title"|trans }}</h4>
+          <p>{{ "schema.outdated.description"|trans }}</p>
+          <hr>
+          <p class="mb-2">{{ "schema.outdated.fix"|trans }}</p>
+          <pre class="bg-body text-body border rounded p-3 mb-3"><code>bin/console doctrine:migrations:migrate</code></pre>
+          <p class="mb-2">{{ "schema.outdated.docker"|trans }}</p>
+          <pre class="bg-body text-body border rounded p-3 mb-4"><code>docker exec -it davis sh -c "APP_ENV=prod bin/console doctrine:migrations:migrate --no-interaction"</code></pre>
+          <a href="" class="btn btn-danger">↻ {{ "schema.outdated.reload"|trans }}</a>
+        </div>
+      </div>
+    </body>
+</html>

@@ -1013,6 +1013,26 @@
         <source>diagnostics.value.unknown</source>
         <target>Unbekannt</target>
       </trans-unit>
+      <trans-unit id="schema1" resname="schema.outdated.title">
+        <source>schema.outdated.title</source>
+        <target>Die Datenbank ist nicht auf dem neuesten Stand</target>
+      </trans-unit>
+      <trans-unit id="schema2" resname="schema.outdated.description">
+        <source>schema.outdated.description</source>
+        <target>Eine Tabelle oder Spalte, die Davis benötigt, fehlt. Das passiert, wenn die Migrationen nach einer Installation oder einem Update nicht ausgeführt wurden.</target>
+      </trans-unit>
+      <trans-unit id="schema3" resname="schema.outdated.fix">
+        <source>schema.outdated.fix</source>
+        <target>Führen Sie die Migrationen aus und laden Sie diese Seite neu:</target>
+      </trans-unit>
+      <trans-unit id="schema4" resname="schema.outdated.docker">
+        <source>schema.outdated.docker</source>
+        <target>Mit Docker:</target>
+      </trans-unit>
+      <trans-unit id="schema5" resname="schema.outdated.reload">
+        <source>schema.outdated.reload</source>
+        <target>Neu laden</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

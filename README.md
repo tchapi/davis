@@ -867,9 +867,9 @@ Depending on how you run Davis, logs are either:
 The **Server timezone** check on the [diagnostics page](#start-with-the-diagnostics-page) flags it.
 It means that the value you set for the `APP_TIMEZONE` env var is not a correct timezone, as per [the official list](https://www.php.net/manual/en/timezones.php). Your timezone has thus not been set and is the server's default (Here, UTC). Adjust the setting accordingly.
 
-### I have a 500 and no tables have been created
+### I have a 503 saying "The database schema is not up to date" (or a 500 and no tables have been created)
 
-You probably forgot to run the migration once to create the necessary DB schema
+You probably forgot to run the migrations, either once to create the necessary DB schema, or after an update. Davis answers every request with that 503 as long as a table or a column it needs is missing (versions up to v5.6.4 answered with a plain 500).
 
 In Docker:
 

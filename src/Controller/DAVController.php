@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Principal;
 use App\Entity\User;
+use App\EventListener\OutdatedSchemaListener;
 use App\Plugins\BirthdayCalendarPlugin;
 use App\Plugins\DavisIMipPlugin;
 use App\Plugins\DavisTemporaryFileFilterPlugin;
@@ -161,6 +162,11 @@ class DAVController extends AbstractController
      * @var \Sabre\DAV\Server
      */
     protected $server;
+
+    /**
+     * Set when sabre caught a "missing table or column" error while handling the request.
+     */
+    private ?\Throwable $outdatedSchema = null;
 
     public function __construct(MailerInterface $mailer, BasicAuth $basicAuthBackend, IMAPAuth $IMAPAuthBackend, LDAPAuth $LDAPAuthBackend, UrlGeneratorInterface $router, EntityManagerInterface $entityManager, LoggerInterface $logger, BirthdayService $birthdayService, string $publicDir, bool $calDAVEnabled = true, bool $cardDAVEnabled = true, bool $webDAVEnabled = false, bool $publicCalendarsEnabled = true, ?string $inviteAddress = null, ?string $authMethod = null, ?string $authRealm = null, ?string $webdavPublicDir = null, ?string $webdavHomesDir = null, ?string $webdavTmpDir = null, bool $webdavPublicDirWritable = false)
     {
@@ -388,6 +394,10 @@ class DAVController extends AbstractController
     private function initExceptionListener()
     {
         $this->server->on('exception', function (\Throwable $e) {
+            if (OutdatedSchemaListener::isOutdatedSchema($e)) {
+                $this->outdatedSchema = $e;
+            }
+
             // We don't need a trace for simple authentication exceptions
             if ($e instanceof \Sabre\DAV\Exception\NotAuthenticated) {
                 $this->logger->warning('[401]: '.get_class($e)." - No 'Authorization: Basic' header found. Login was needed");
@@ -458,6 +468,13 @@ class DAVController extends AbstractController
         // produced them, a plugin short-circuited the request from `beforeMethod` (the
         // temporary file filter does) or the server caught an exception.
         $this->server->start();
+
+        // sabre turned it into a 500 of its own: throw it again so that it gets the same answer
+        // as anywhere else (see OutdatedSchemaListener)
+        if (null !== $this->outdatedSchema) {
+            throw $this->outdatedSchema;
+        }
+
         $sabreResponse = $this->server->httpResponse;
         $body = $sabreResponse->getBody();
 

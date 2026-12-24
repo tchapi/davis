@@ -1013,6 +1013,26 @@
         <source>diagnostics.value.unknown</source>
         <target>Desconocido</target>
       </trans-unit>
+      <trans-unit id="schema1" resname="schema.outdated.title">
+        <source>schema.outdated.title</source>
+        <target>La base de datos no está actualizada</target>
+      </trans-unit>
+      <trans-unit id="schema2" resname="schema.outdated.description">
+        <source>schema.outdated.description</source>
+        <target>Falta una tabla o una columna que Davis necesita. Esto ocurre cuando no se han ejecutado las migraciones, tras una instalación o una actualización.</target>
+      </trans-unit>
+      <trans-unit id="schema3" resname="schema.outdated.fix">
+        <source>schema.outdated.fix</source>
+        <target>Ejecute las migraciones y vuelva a cargar esta página:</target>
+      </trans-unit>
+      <trans-unit id="schema4" resname="schema.outdated.docker">
+        <source>schema.outdated.docker</source>
+        <target>Con Docker:</target>
+      </trans-unit>
+      <trans-unit id="schema5" resname="schema.outdated.reload">
+        <source>schema.outdated.reload</source>
+        <target>Recargar</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
