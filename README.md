@@ -6,7 +6,7 @@ Davis
 [![Latest release](https://img.shields.io/github/v/release/tchapi/davis?cacheSeconds=3600)](https://github.com/tchapi/davis/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/tchapi/davis/blob/main/LICENSE)
 ![Platform](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-blue?logo=docker)
-![PHP Version](https://img.shields.io/badge/php-8.2%20%7C%208.3%20%7C%208.4-777BB4?logo=php&logoColor=white)
+![PHP Version](https://img.shields.io/badge/php-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5%20%7C%208.6-777BB4?logo=php&logoColor=white)
 [![Sponsor me](https://img.shields.io/badge/sponsor%20me-🙏-blue?logo=paypal)](https://paypal.me/tchap)
 
 A modern, simple, feature-packed, fully translatable DAV server, admin interface and frontend based on `sabre/dav`, built with [Symfony 7](https://symfony.com/) and [Bootstrap 5](https://getbootstrap.com/), initially inspired by [Baïkal](https://github.com/sabre-io/Baikal) (_see dependencies table below for more detail_)
@@ -744,13 +744,27 @@ You can start the containers with :
 
 > [!WARNING]
 >
-> For SQLite, you must also make sure that the folder the database will reside in AND the database file in itself have the right permissions! You can do for instance:
-> `chown -R www-data: /data` if `/data` is the folder your SQLite database will be in, just after you have run the migrations
+> For SQLite, the folder the database resides in AND the database file itself must be writable by the user PHP-FPM runs as. A new named volume mounted on `/data` (as in `docker-compose-sqlite.yml`) already is.
+>
+> You still have to do it yourself for a volume created by an image up to v5.6.4, for a bind mount, or for any other folder, for instance with `chown -R www-data: /data` just after you have run the migrations
 
 ### Updating from a previous version
 
 > [!TIP]
 > For installations without Docker, see [Updating (without Docker)](#updating-without-docker)
+
+> [!WARNING]
+>
+> The example setups with nginx (`docker-compose.yml`, `docker-compose-postgresql.yml` and `docker-compose-sqlite.yml`) share the code between the `davis` and `nginx` containers through the `davis_www` named volume. Docker only fills a named volume when it is empty, so after you pull or build a new image, **the containers keep running the code of the previous version** until you remove that volume:
+>
+>     cd docker
+>     docker compose down               # no -v here, it would delete your database volume too
+>     docker volume rm davis_www
+>     docker compose up -d
+>
+> The application code comes back from the new image. Anything else you put under `/var/www/davis` goes away with the volume: the logs in `var/log`, a `.env.local`, or an SQLite database if you moved it there (the example keeps it in `/data`, on its own volume). Copy what you need out first.
+>
+> The standalone image does not use this volume and is not concerned.
 
 If you update the code, you need to make sure the database structure is in sync.
 
