@@ -238,7 +238,7 @@ class WebDavTest extends WebTestCase
         foreach (['%2e%2e', '%2E%2E', '.%2e', '%2e.', '..'] as $dots) {
             static::requestDav($client, 'GET', '/dav/public/'.$dots.'/outside/canary.txt', 'test_user:password');
             $this->assertContains($client->getResponse()->getStatusCode(), [403, 404], $dots);
-            $this->assertStringNotContainsString($canary, (string) $client->getInternalResponse()->getContent(), $dots);
+            $this->assertStringNotContainsString($canary, $client->getInternalResponse()->getContent(), $dots);
 
             static::requestDav($client, 'PUT', '/dav/public/'.$dots.'/outside/put.txt', 'test_user:password');
             $this->assertFileDoesNotExist($this->baseDir.'/outside/put.txt', $dots);
